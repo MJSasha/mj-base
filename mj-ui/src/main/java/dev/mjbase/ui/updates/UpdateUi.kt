@@ -126,7 +126,9 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
                 stringResource(R.string.mj_update_automatic), state.automatic, session::setAutomatic,
                 description = stringResource(if (session.backgroundEnabled) R.string.mj_update_background else R.string.mj_update_on_open),
             )
-            if (state.automatic && session.backgroundEnabled) NotificationPermission(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            if (state.automatic && session.backgroundEnabled) {
+                NotificationPermission(session.notificationChannel, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
         }
         session.releasesUrl?.let { releases ->
             MjSettingsRow(
@@ -344,14 +346,14 @@ private fun UpdateProgress(release: MjRelease, bytes: Long) {
 }
 
 @Composable
-private fun NotificationPermission(modifier: Modifier) {
+private fun NotificationPermission(channelId: String, modifier: Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val stage by lifecycle.currentStateFlow.collectAsState()
     val notifications = context.getSystemService(NotificationManager::class.java)
     var requested by rememberSaveable { mutableStateOf(false) }
     fun enabled() = notifications.areNotificationsEnabled() &&
-        notifications.getNotificationChannel(MjBackgroundUpdateJob.CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        notifications.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
     var allowed by remember(stage) { mutableStateOf(enabled()) }
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = enabled() }
     if (!allowed) MjAction(stringResource(R.string.mj_update_notifications), modifier = modifier, secondary = true, onClick = {
@@ -361,7 +363,7 @@ private fun NotificationPermission(modifier: Modifier) {
             requested = true
             request.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            val channel = notifications.getNotificationChannel(MjBackgroundUpdateJob.CHANNEL)
+            val channel = notifications.getNotificationChannel(channelId)
             val settings = if (channel?.importance == NotificationManager.IMPORTANCE_NONE) {
                 Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_CHANNEL_ID, channel.id)
             } else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

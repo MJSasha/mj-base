@@ -68,7 +68,8 @@ class MjBackgroundUpdateJob : JobService() {
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private suspend fun prepareUpdate(params: JobParameters) = updateWork.withLock {
-        val prefs = updatePreferences()
+        val config = updateConfig()
+        val prefs = updatePreferences(config)
         if (!prefs.getBoolean("automatic", true)) return@withLock
         if (checkSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) != PackageManager.PERMISSION_GRANTED) return@withLock
         val connectivity = getSystemService(ConnectivityManager::class.java)
@@ -80,13 +81,13 @@ class MjBackgroundUpdateJob : JobService() {
             override fun lookup(hostname: String) = network.getAllByName(hostname).toList()
         }).build()
         val source = GitHubUpdateSource(client)
-        val installed = packageManager.getPackageInfo(packageName, 0).code()
-        val update = withTimeout(60_000) { source.latest(updateConfig(), packageName) }
-            ?.takeIf { it.release.code > installed }
+        val installed = packageManager.getPackageInfo(packageName, 0)
+        val update = withTimeout(60_000) { source.latest(config, packageName) }
+            ?.takeIf { it.isNewerThan(installed.code(), installed.versionName.orEmpty()) }
         prefs.edit().putString("manifest", update?.json).apply()
         val notifications = getSystemService(NotificationManager::class.java)
         if (update == null) {
-            notifications.cancel(JOB_ID)
+            notifications.cancel(config.jobId)
             return@withLock
         }
         val cached = cachedUpdate(update)
@@ -94,23 +95,23 @@ class MjBackgroundUpdateJob : JobService() {
             withTimeout(300_000) { downloadUpdate(source, update) }
         }
         withContext(Dispatchers.Main) {
-            if (prefs.getBoolean("automatic", true) && prefs.getLong("notifiedCode", 0) != update.release.code &&
-                notifyReady(notifications, update.release)
-            ) prefs.edit().putLong("notifiedCode", update.release.code).apply()
+            if (prefs.getBoolean("automatic", true) && prefs.getLong("notifiedVersion", prefs.getLong("notifiedCode", 0)) != update.release.code &&
+                notifyReady(notifications, update.release, config)
+            ) prefs.edit().putLong("notifiedVersion", update.release.code).apply()
         }
     }
 
-    private fun notifyReady(notifications: NotificationManager, release: MjRelease): Boolean {
+    private fun notifyReady(notifications: NotificationManager, release: MjRelease, config: UpdateConfig): Boolean {
         if (!notifications.areNotificationsEnabled()) return false
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
-        notifications.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.mj_updates), NotificationManager.IMPORTANCE_DEFAULT))
-        if (notifications.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        notifications.createNotificationChannel(NotificationChannel(config.notificationChannel, getString(R.string.mj_updates), NotificationManager.IMPORTANCE_DEFAULT))
+        if (notifications.getNotificationChannel(config.notificationChannel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return false
         launch.setAction(OPEN_UPDATES).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val pending = PendingIntent.getActivity(this, JOB_ID, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        notifications.notify(JOB_ID, Notification.Builder(this, CHANNEL)
+        val pending = PendingIntent.getActivity(this, config.jobId, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        notifications.notify(config.jobId, Notification.Builder(this, config.notificationChannel)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(getString(R.string.mj_update_ready))
             .setContentText(getString(R.string.mj_update_ready_body, release.name))
@@ -123,7 +124,6 @@ class MjBackgroundUpdateJob : JobService() {
     companion object {
         const val OPEN_UPDATES = "dev.mjbase.action.OPEN_UPDATES"
         internal const val CHANNEL = "mj-app-updates"
-        private const val JOB_ID = 0x4D4A2026
 
         private fun service(context: Context) = ComponentName(context, MjBackgroundUpdateJob::class.java)
 
@@ -132,16 +132,26 @@ class MjBackgroundUpdateJob : JobService() {
             context.packageManager.getServiceInfo(service(context), 0).enabled
         }.getOrDefault(false)
 
-        internal fun schedule(context: Context, enabled: Boolean) {
+        /** Call from an app receiver after package replacement or boot if it already handles those events. */
+        fun reschedule(context: Context) {
+            if (!isRegistered(context)) return
+            val config = context.updateConfig()
+            schedule(context, config, context.updatePreferences(config).getBoolean("automatic", true))
+        }
+
+        internal fun schedule(context: Context, config: UpdateConfig, enabled: Boolean) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             if (!enabled) {
-                scheduler.cancel(JOB_ID)
-                context.getSystemService(NotificationManager::class.java).cancel(JOB_ID)
-            } else if (scheduler.getPendingJob(JOB_ID) == null) {
-                val job = JobInfo.Builder(JOB_ID, service(context))
+                scheduler.cancel(config.jobId)
+                context.getSystemService(NotificationManager::class.java).cancel(config.jobId)
+            } else if (scheduler.getPendingJob(config.jobId)?.service != service(context)) {
+                val persisted = context.checkSelfPermission(Manifest.permission.RECEIVE_BOOT_COMPLETED) ==
+                    PackageManager.PERMISSION_GRANTED
+                val job = JobInfo.Builder(config.jobId, service(context))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
                     .setRequiresStorageNotLow(true)
                     .setPeriodic(60 * 60_000L)
+                    .setPersisted(persisted)
                     .build()
                 if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS) Log.w("MjUpdates", "Update job was not scheduled")
             }

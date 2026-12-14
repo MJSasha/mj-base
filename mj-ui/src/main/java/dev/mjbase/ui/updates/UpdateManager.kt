@@ -40,6 +40,7 @@ interface MjUpdateSession {
     val installedCode: Long
     val releasesUrl: String?
     val backgroundEnabled: Boolean
+    val notificationChannel: String get() = MjBackgroundUpdateJob.CHANNEL
     val installationEnabled: Boolean get() = true
     fun onResume()
     fun check()
@@ -52,11 +53,11 @@ interface MjUpdateSession {
 }
 
 internal val updateWork = Mutex()
-internal fun Context.updatePreferences() = getSharedPreferences("mj-base-updates", Context.MODE_PRIVATE)
+internal fun Context.updatePreferences(config: UpdateConfig) = getSharedPreferences(config.preferencesName, Context.MODE_PRIVATE)
 
-internal fun Context.readUpdate(config: UpdateConfig, installedCode: Long): UpdateManifest? = runCatching {
-    updatePreferences().getString("manifest", null)?.let {
-        parseManifest(it, config, packageName).takeIf { update -> update.release.code > installedCode }
+internal fun Context.readUpdate(config: UpdateConfig, installedCode: Long, installedName: String): UpdateManifest? = runCatching {
+    updatePreferences(config).getString("manifest", null)?.let {
+        parseManifest(it, config, packageName).takeIf { update -> update.isNewerThan(installedCode, installedName) }
     }
 }.getOrNull()
 
@@ -65,13 +66,14 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     private val app = context.applicationContext
     private val config = app.updateConfig()
     private val source = GitHubUpdateSource()
-    private val prefs = app.updatePreferences()
+    private val prefs = app.updatePreferences(config)
     @Suppress("DEPRECATION")
     private val installed = app.packageManager.getPackageInfo(app.packageName, 0)
 
     override val installedCode = installed.code()
     override val installedVersion = installed.versionName ?: installedCode.toString()
     override val releasesUrl = config.releases
+    override val notificationChannel = config.notificationChannel
     override val backgroundEnabled = MjBackgroundUpdateJob.isRegistered(app)
 
     private val mutable = MutableStateFlow(MjUpdateState(prefs.getBoolean("automatic", true)))
@@ -81,7 +83,7 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     init { refreshCache() }
 
     private fun refreshCache() {
-        val update = app.readUpdate(config, installedCode)
+        val update = app.readUpdate(config, installedCode, installedVersion)
         val ready = update?.let { app.cachedUpdate(it) } != null
         mutable.update {
             it.copy(release = update?.release, ready = ready, promptInstall = it.promptInstall && ready && it.release == update.release)
@@ -91,9 +93,9 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     @MainThread
     override fun onResume() {
         if (!busy()) refreshCache()
-        if (backgroundEnabled) MjBackgroundUpdateJob.schedule(app, state.value.automatic)
+        if (backgroundEnabled) MjBackgroundUpdateJob.schedule(app, config, state.value.automatic)
         if (state.value.automatic && !updateWork.isLocked &&
-            System.currentTimeMillis() - prefs.getLong("lastCheck", 0) >= 15 * 60_000L
+            System.currentTimeMillis() - prefs.getLong("lastAttempt", prefs.getLong("lastCheck", 0)) >= 15 * 60_000L
         ) check()
     }
 
@@ -101,7 +103,7 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     override fun setAutomatic(enabled: Boolean) {
         prefs.edit().putBoolean("automatic", enabled).apply()
         mutable.update { it.copy(automatic = enabled) }
-        if (backgroundEnabled) MjBackgroundUpdateJob.schedule(app, enabled)
+        if (backgroundEnabled) MjBackgroundUpdateJob.schedule(app, config, enabled)
     }
 
     @MainThread
@@ -117,12 +119,12 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     override fun check() {
         if (busy()) return
         mutable.update { it.copy(checking = true, message = null) }
-        prefs.edit().putLong("lastCheck", System.currentTimeMillis()).apply()
+        prefs.edit().putLong("lastAttempt", System.currentTimeMillis()).apply()
         work = scope.launch {
             try {
                 updateWork.withLock {
                     val update = withTimeout(60_000) { source.latest(config, app.packageName) }
-                        ?.takeIf { it.release.code > installedCode }
+                        ?.takeIf { it.isNewerThan(installedCode, installedVersion) }
                     prefs.edit().putString("manifest", update?.json).apply()
                     refreshCache()
                     if (update == null) mutable.update { it.copy(message = MjUpdateMessage.Current) }
@@ -146,7 +148,7 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
         work = scope.launch {
             try {
                 updateWork.withLock {
-                    val update = requireNotNull(app.readUpdate(config, installedCode))
+                    val update = requireNotNull(app.readUpdate(config, installedCode, installedVersion))
                     mutable.update { it.copy(release = update.release) }
                     val cached = app.cachedUpdate(update)
                     val valid = cached != null && withContext(Dispatchers.IO) {
@@ -184,7 +186,7 @@ class MjUpdateManager(context: Context, private val scope: CoroutineScope) : MjU
     override suspend fun installerIntent(): Intent? = updateWork.withLock {
         val intent = withContext(Dispatchers.IO) {
             runCatching {
-                val update = requireNotNull(app.readUpdate(config, installedCode))
+                val update = requireNotNull(app.readUpdate(config, installedCode, installedVersion))
                 require(update.release == state.value.release && state.value.ready)
                 val apk = requireNotNull(app.cachedUpdate(update))
                 app.verifyUpdate(apk, update)

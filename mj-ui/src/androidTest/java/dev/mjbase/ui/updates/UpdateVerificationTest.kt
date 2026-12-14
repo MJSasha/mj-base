@@ -2,6 +2,8 @@ package dev.mjbase.ui.updates
 
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
@@ -29,6 +31,24 @@ class UpdateVerificationTest {
             valid.replace("\"size\":3", "\"size\":157286401"),
         ).forEach { invalid ->
             assertThrows(IllegalArgumentException::class.java) { parseManifest(invalid, config, packageName) }
+        }
+    }
+
+    @Test
+    fun stableReleaseRequiresMatchingTagAndIncreasingSemVerAndVersionCode() {
+        val bank = UpdateConfig("MJSasha/mj-bank", "MJBank.apk", "stable")
+        val manifest = valid.replace("testing", "stable")
+            .replace("mj-watch", "mj-bank")
+            .replace("MJWatch-mobile.apk", "MJBank.apk")
+            .replace("dev.mjwatch.mobile", "dev.mjbank")
+            .replace("test-1200", "v0.13.5")
+        val update = parseManifest(manifest, bank, "dev.mjbank")
+        assertTrue(update.isNewerThan(1199, "0.9.99"))
+        assertFalse(update.isNewerThan(1200, "0.9.99"))
+        assertFalse(update.isNewerThan(1199, "0.13.5"))
+        assertFalse(update.isNewerThan(1199, "0.14.0"))
+        assertThrows(IllegalArgumentException::class.java) {
+            parseManifest(manifest.replace("v0.13.5", "v0.13.4"), bank, "dev.mjbank")
         }
     }
 

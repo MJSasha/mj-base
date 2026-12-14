@@ -30,6 +30,9 @@ def main():
         parser.error("Invalid release version")
     if any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in args.version_name):
         parser.error("Version name contains a control character")
+    if args.channel == "stable" and (not re.fullmatch(r"(0|[1-9][0-9]{0,8})(\.(0|[1-9][0-9]{0,8})){2}", args.version_name)
+                                     or args.tag != f"v{args.version_name}"):
+        parser.error("Stable releases require a vMAJOR.MINOR.PATCH tag matching --version-name")
     if not args.apk.is_file() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.apk", args.apk.name):
         parser.error("--apk must be a file named like App-mobile.apk")
     if not 0 < args.apk.stat().st_size <= 150 * 1024 * 1024:

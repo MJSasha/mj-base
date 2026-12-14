@@ -186,9 +186,10 @@ fun MjSettingsRow(
     description: String? = null,
     icon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     Surface(onClick, modifier.fillMaxWidth().heightIn(min = MjDefaults.minimumTarget),
-        color = MaterialTheme.colorScheme.surface) {
+        enabled = enabled, color = MaterialTheme.colorScheme.surface) {
         SettingsContent(label, description, icon, trailing = trailing)
     }
 }

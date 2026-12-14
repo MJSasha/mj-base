@@ -32,11 +32,20 @@ class MjUpdateFileProvider : FileProvider()
 /** One immutable release asset for the installed application. */
 data class MjRelease(val name: String, val code: Long, val bytes: Long)
 
-internal data class UpdateConfig(val repository: String, val asset: String, val channel: String) {
+internal data class UpdateConfig(
+    val repository: String,
+    val asset: String,
+    val channel: String,
+    val preferencesName: String = "mj-base-updates",
+    val notificationChannel: String = MjBackgroundUpdateJob.CHANNEL,
+    val jobId: Int = 0x4D4A2026,
+) {
     init {
         require(repository.matches(Regex("[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*")))
         require(asset.matches(Regex("[A-Za-z0-9][A-Za-z0-9_.-]*\\.apk")))
         require(channel.matches(Regex("[A-Za-z0-9][A-Za-z0-9_.-]*")))
+        require(preferencesName.matches(Regex("[A-Za-z0-9][A-Za-z0-9_.-]*")))
+        require(notificationChannel.isNotBlank() && jobId >= 0)
     }
 
     val releases = "https://github.com/$repository/releases"
@@ -51,6 +60,9 @@ internal fun Context.updateConfig(): UpdateConfig {
         requireNotNull(meta.getString("dev.mjbase.updates.REPOSITORY")),
         requireNotNull(meta.getString("dev.mjbase.updates.ASSET")),
         meta.getString("dev.mjbase.updates.CHANNEL") ?: "stable",
+        preferencesName = meta.getString("dev.mjbase.updates.PREFERENCES_NAME") ?: "mj-base-updates",
+        notificationChannel = meta.getString("dev.mjbase.updates.NOTIFICATION_CHANNEL") ?: MjBackgroundUpdateJob.CHANNEL,
+        jobId = meta.getInt("dev.mjbase.updates.JOB_ID", 0x4D4A2026),
     )
 }
 
@@ -59,7 +71,20 @@ internal data class UpdateManifest(
     val apkUrl: String,
     val sha256: String,
     val json: String,
-)
+    val channel: String,
+) {
+    fun isNewerThan(installedCode: Long, installedName: String): Boolean =
+        release.code > installedCode && (channel != "stable" || newerStableVersion(release.name, installedName))
+}
+
+private val stableVersion = Regex("(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})")
+
+internal fun newerStableVersion(candidate: String, installed: String): Boolean {
+    if (!stableVersion.matches(candidate) || !stableVersion.matches(installed)) return false
+    val pairs = candidate.split('.').map(String::toInt).zip(installed.split('.').map(String::toInt))
+    val difference = pairs.firstOrNull { (left, right) -> left != right } ?: return false
+    return difference.first > difference.second
+}
 
 internal fun parseManifest(raw: String, config: UpdateConfig, packageName: String): UpdateManifest {
     val manifest = JSONObject(raw)
@@ -77,7 +102,8 @@ internal fun parseManifest(raw: String, config: UpdateConfig, packageName: Strin
     require(name.isNotBlank() && name.length <= 80 && name.none { it.isISOControl() })
     require(code in 1..Int.MAX_VALUE.toLong() && bytes in 1..MAX_APK_BYTES)
     require(hash.matches(Regex("[0-9a-f]{64}")))
-    return UpdateManifest(MjRelease(name, code, bytes), url, hash, raw)
+    if (config.channel == "stable") require(stableVersion.matches(name) && tag == "v$name")
+    return UpdateManifest(MjRelease(name, code, bytes), url, hash, raw, config.channel)
 }
 
 /** Independent client with no app credentials. Each redirect gets checked before opening. */
@@ -221,7 +247,7 @@ internal fun Context.verifyUpdate(file: File, manifest: UpdateManifest) {
     val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
     val installed = packageManager.getPackageInfo(packageName, flags)
     val candidate = requireNotNull(packageManager.getPackageArchiveInfo(file.absolutePath, flags))
-    require(candidate.packageName == packageName && candidate.code() > installed.code())
+    require(candidate.packageName == packageName && manifest.isNewerThan(installed.code(), installed.versionName.orEmpty()))
     require(candidate.code() == manifest.release.code && candidate.versionName == manifest.release.name)
     val signers = installed.signers()
     require(signers.isNotEmpty() && signers == candidate.signers())
