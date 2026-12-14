@@ -145,15 +145,25 @@ class MjBackgroundUpdateJob : JobService() {
                 scheduler.cancel(config.jobId)
                 context.getSystemService(NotificationManager::class.java).cancel(config.jobId)
             } else if (scheduler.getPendingJob(config.jobId)?.service != service(context)) {
-                val persisted = context.checkSelfPermission(Manifest.permission.RECEIVE_BOOT_COMPLETED) ==
-                    PackageManager.PERMISSION_GRANTED
                 val job = JobInfo.Builder(config.jobId, service(context))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
                     .setRequiresStorageNotLow(true)
                     .setPeriodic(60 * 60_000L)
-                    .setPersisted(persisted)
+                    .persistWhenAllowed(context)
                     .build()
-                if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS) Log.w("MjUpdates", "Update job was not scheduled")
+                if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS) {
+                    Log.w("MjUpdates", "Update job was not scheduled")
+                }
+            }
+        }
+
+        // The host app can opt in to boot persistence with its own manifest.
+        @SuppressLint("MissingPermission")
+        private fun JobInfo.Builder.persistWhenAllowed(context: Context) = apply {
+            if (context.checkSelfPermission(Manifest.permission.RECEIVE_BOOT_COMPLETED) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                setPersisted(true)
             }
         }
     }
