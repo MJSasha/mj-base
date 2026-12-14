@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">MJ Base</string>
+    <string name="components">Components</string>
+    <string name="layout">Layout</string>
+    <string name="appearance">Appearance</string>
+    <string name="controls">Actions</string>
+    <string name="controls_hint">Run an action to see its loading state.</string>
+    <string name="primary_action">Run action</string>
+    <string name="secondary_action">Show dialog</string>
+    <string name="ready">Ready</string>
+    <string name="running">In progress</string>
+    <string name="completed">Completed</string>
+    <string name="filters">Filters and input</string>
+    <string name="filter_all">All</string>
+    <string name="filter_selected">Selected</string>
+    <string name="name">Name</string>
+    <string name="name_error">Enter a name.</string>
+    <string name="validate">Check field</string>
+    <string name="dialog_title">Example dialog</string>
+    <string name="dialog_body">Use a dialog when a decision needs the user’s attention.</string>
+    <string name="close">Close</string>
+    <string name="layouts_hint">The task pane stays readable in a wide window. On a compact window, navigation sits at the bottom.</string>
+    <string name="task_pane">Task pane</string>
+    <string name="select_card">Select this card</string>
+    <string name="card_selected">Card selected</string>
+    <string name="theme_mode">Theme</string>
+    <string name="system">System</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="notifications">Notifications</string>
+    <string name="notifications_hint">Example setting</string>
+    <string name="animation">Launch animation</string>
+    <string name="animation_hint">Replay the layered MJ mark</string>
+    <string name="back_to_settings">Back to settings</string>
+</resources>

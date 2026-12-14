@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Include these only when adding the background service below. -->
+    <!-- <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/> -->
+
+    <application>
+        <meta-data android:name="dev.mjbase.updates.REPOSITORY" android:value="OWNER/REPOSITORY"/>
+        <meta-data android:name="dev.mjbase.updates.ASSET" android:value="App-mobile.apk"/>
+        <meta-data android:name="dev.mjbase.updates.CHANNEL" android:value="stable"/>
+        <provider
+            android:name="dev.mjbase.ui.updates.MjUpdateFileProvider"
+            android:authorities="${applicationId}.mj-updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mj_update_paths"/>
+        </provider>
+        <!--
+        <service
+            android:name="dev.mjbase.ui.updates.MjBackgroundUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+        -->
+    </application>
+</manifest>

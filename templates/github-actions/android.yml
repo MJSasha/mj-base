@@ -1,0 +1,20 @@
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Pin this to a verified commit SHA or release tag for reproducible CI.
+    uses: MJSasha/mj-base/.github/workflows/android-ci.yml@main

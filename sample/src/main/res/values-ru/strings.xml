@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">MJ Base</string>
+    <string name="components">Компоненты</string>
+    <string name="layout">Компоновка</string>
+    <string name="appearance">Оформление</string>
+    <string name="controls">Действия</string>
+    <string name="controls_hint">Запустите действие, чтобы увидеть состояние загрузки.</string>
+    <string name="primary_action">Запустить действие</string>
+    <string name="secondary_action">Открыть диалог</string>
+    <string name="ready">Готово к запуску</string>
+    <string name="running">Выполняется</string>
+    <string name="completed">Завершено</string>
+    <string name="filters">Фильтры и ввод</string>
+    <string name="filter_all">Все</string>
+    <string name="filter_selected">Выбранные</string>
+    <string name="name">Имя</string>
+    <string name="name_error">Введите имя.</string>
+    <string name="validate">Проверить поле</string>
+    <string name="dialog_title">Пример диалога</string>
+    <string name="dialog_body">Диалог подходит для решений, которые требуют внимания пользователя.</string>
+    <string name="close">Закрыть</string>
+    <string name="layouts_hint">На широком экране панель сохраняет читаемую ширину. На узком экране навигация находится снизу.</string>
+    <string name="task_pane">Панель задачи</string>
+    <string name="select_card">Выбрать карточку</string>
+    <string name="card_selected">Карточка выбрана</string>
+    <string name="theme_mode">Тема</string>
+    <string name="system">Системная</string>
+    <string name="light">Светлая</string>
+    <string name="dark">Тёмная</string>
+    <string name="notifications">Уведомления</string>
+    <string name="notifications_hint">Пример настройки</string>
+    <string name="animation">Анимация запуска</string>
+    <string name="animation_hint">Повторить анимацию знака MJ</string>
+    <string name="back_to_settings">К настройкам</string>
+</resources>

@@ -1,0 +1,69 @@
+name: Reusable Android CI
+
+on:
+  workflow_call:
+    inputs:
+      gradle-tasks:
+        description: Gradle tasks and flags on one line
+        type: string
+        default: ':app:assembleDebug :app:lintDebug :app:testDebugUnitTest'
+      verification-tasks:
+        description: Optional separate Gradle invocation after the build
+        type: string
+        default: ''
+      artifact-path:
+        description: APK and report paths passed to upload-artifact
+        type: string
+        default: |
+          app/build/outputs/apk/debug/*.apk
+          app/build/reports/
+      java-version:
+        type: string
+        default: '17'
+      android-api:
+        type: string
+        default: '36'
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-${{ inputs.android-api }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref_name != github.event.repository.default_branch }}
+      - name: Build and check
+        env:
+          GRADLE_TASKS: ${{ inputs.gradle-tasks }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          read -r -a gradle_args <<< "$GRADLE_TASKS"
+          ./gradlew "${gradle_args[@]}" --build-cache --no-daemon --stacktrace
+      - name: Run additional Gradle verification
+        if: inputs.verification-tasks != ''
+        env:
+          GRADLE_TASKS: ${{ inputs.verification-tasks }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          read -r -a gradle_args <<< "$GRADLE_TASKS"
+          ./gradlew "${gradle_args[@]}" --build-cache --no-daemon --stacktrace
+      - name: Upload APK and reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-and-reports
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: ignore

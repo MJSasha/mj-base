@@ -1,0 +1,6 @@
+<resources>
+    <style name="SampleWindow" parent="SampleWindowBase">
+        <item name="android:windowSplashScreenBackground">@color/sample_graphite</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/startup_system</item>
+    </style>
+</resources>

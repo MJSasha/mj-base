@@ -1,0 +1,7 @@
+<resources>
+    <color name="sample_graphite">#1E222D</color>
+    <style name="SampleWindowBase" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sample_graphite</item>
+    </style>
+    <style name="SampleWindow" parent="SampleWindowBase"/>
+</resources>

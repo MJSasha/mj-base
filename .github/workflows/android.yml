@@ -1,0 +1,46 @@
+name: Android
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/android-ci.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      gradle-tasks: >-
+        :mj-ui:lintRelease :mj-ui:assembleDebugAndroidTest :sample:lintDebug :sample:assembleDebugAndroidTest
+        :mj-ui:publishReleasePublicationToLocalBuildRepository
+      verification-tasks: '-PusePublishedMjUi :sample:assembleDebug'
+      artifact-path: |
+        sample/build/outputs/apk/debug/*.apk
+        sample/build/reports/
+        mj-ui/build/reports/
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager "platforms;android-36"
+      - name: Match package version and tag
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^mjUiVersion=//p' gradle.properties)"
+      - run: ./gradlew :mj-ui:publishReleasePublicationToGithubPackagesRepository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

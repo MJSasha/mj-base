@@ -8,3 +8,15 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
+
+## MJ Base
+
+- [Публичные правила дизайна](DESIGN.md), [подключение](docs/INTEGRATION.md) и [выпуск](CONTRIBUTING.md).
+- Для компонентов телефона и планшета сверяйтесь с мобильным кодом MJ Watch. Предметные функции и телевизионный интерфейс живут в приложениях.
+- При изменении публичного API обновляйте пример и проверьте сборку через локальную Maven-публикацию.
+
+## Гайд для агентов
+
+- [Новое Android-приложение и миграция на MJ Base](docs/AGENT-GUIDE.md) — пошаговый рабочий процесс и команды проверок.
+- [Флоу APK-обновления](docs/UPDATES.md) — опциональная интеграция, манифест релиза и проверка установки.
+- [Общий Android CI](templates/github-actions/android.yml) — шаблон вызывающего workflow для репозиториев MJ.
