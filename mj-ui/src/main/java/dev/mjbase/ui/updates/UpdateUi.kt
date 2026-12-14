@@ -15,8 +15,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.*
@@ -35,14 +37,17 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mjbase.ui.MjAction
+import dev.mjbase.ui.MjBoundedPane
 import dev.mjbase.ui.MjSettingsGroup
 import dev.mjbase.ui.MjSettingsRow
 import dev.mjbase.ui.MjToggle
@@ -60,7 +65,41 @@ fun MjUpdatesRow(session: MjUpdateSession, onOpen: () -> Unit, modifier: Modifie
     }
 }
 
-/** Place on a dedicated settings route. The app owns the title, scroll container and Back. */
+/** Mobile Watch layout. The host app still owns navigation and system Back. */
+@Composable
+fun MjUpdatesPage(
+    session: MjUpdateSession,
+    onBack: () -> Unit,
+    backLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconButton(onBack, Modifier.background(colors.surface, CircleShape)) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, backLabel)
+            }
+            Text(
+                stringResource(R.string.mj_updates),
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        MjBoundedPane(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+            MjUpdatesScreen(
+                session,
+                Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+/** Updates content for an app that supplies its own settings page layout. */
 @Composable
 fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
     val state by session.state.collectAsStateWithLifecycle()
@@ -127,21 +166,34 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
                 description = stringResource(if (session.backgroundEnabled) R.string.mj_update_background else R.string.mj_update_on_open),
             )
             if (state.automatic && session.backgroundEnabled) {
-                NotificationPermission(session.notificationChannel, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                NotificationPermission(
+                    session.notificationChannel,
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+                )
             }
         }
         session.releasesUrl?.let { releases ->
-            MjSettingsGroup {
-                MjSettingsRow(
-                    stringResource(R.string.mj_update_releases),
-                    onClick = {
-                        browserError = try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releases)))
-                            false
-                        } catch (_: ActivityNotFoundException) { true }
-                    },
-                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
-                )
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outline.copy(alpha = .18f))
+            Surface(
+                onClick = {
+                    browserError = try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releases)))
+                        false
+                    } catch (_: ActivityNotFoundException) { true }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                color = Color.Transparent,
+                contentColor = colors.onSurfaceVariant,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Row(
+                    Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(R.string.mj_update_releases), Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null)
+                }
             }
         }
         if (browserError) Text(stringResource(R.string.mj_update_no_browser), color = colors.error)
