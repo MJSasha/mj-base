@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -119,7 +120,7 @@ fun MjPreferenceToggle(
             role = Role.Switch, onValueChange = onCheckedChange,
         )
     }) {
-        Switch(checked, onCheckedChange = null)
+        Switch(checked, onCheckedChange = null, modifier = Modifier.scale(.9f))
     }
 }
 
