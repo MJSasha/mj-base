@@ -29,7 +29,7 @@
 | 4. Переехать на общий updater | Сопоставь существующие channel, имя файла, applicationId и формат `update.json`. Отключи старый планировщик и подготовь перенос пользовательского переключателя, если хранилище отличается. Проверь текущий публичный манифест и обновление поверх старой подписанной сборки. |
 | 5. Проверить и описать | Убери временные переходники после проверки всех потребителей. Обнови карту репозитория и CHANGELOG, назови проверенные сценарии, версии и устройство. |
 
-В MJ Watch общий пакет применяется только в мобильном приложении. TV, плеер и управление сервером остаются в Watch. Приложения на Views или Flutter могут применять правила и векторные ресурсы, сохраняя родной UI-стек.
+В MJ Watch подключай `mj-ui` к `:app-mobile`. TV, плеер и управление сервером остаются в Watch. Для Android Views подключай `mj-foundation` и используй `MjDimensions` в существующих фабриках кнопок и групп. Для Flutter применяй правила и векторные ресурсы.
 
 ## 4. Команды и визуальная приёмка
 
@@ -43,7 +43,7 @@
 В самом MJ Base:
 
 ```shell
-./gradlew :mj-ui:lintRelease :sample:lintDebug :mj-ui:assembleDebugAndroidTest :sample:assembleDebugAndroidTest :mj-ui:publishReleasePublicationToLocalBuildRepository
+./gradlew :mj-ui:lintRelease :sample:lintDebug :mj-ui:assembleDebugAndroidTest :sample:assembleDebugAndroidTest :mj-foundation:publishReleasePublicationToLocalBuildRepository :mj-ui:publishReleasePublicationToLocalBuildRepository
 ./gradlew -PusePublishedMjUi :sample:assembleDebug
 ./gradlew :mj-ui:connectedDebugAndroidTest :sample:connectedDebugAndroidTest
 ```

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.mjbase.foundation.MjDimensions
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -184,7 +185,8 @@ private fun MjNavigationBar(
         .union(WindowInsets(bottom = 8.dp))
     BoxWithConstraints(
         modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 8.dp)
-            .height(52.dp).border(1.dp, colors.outline.copy(alpha = .35f), shape)
+            .height(MjDimensions.BOTTOM_NAVIGATION_HEIGHT_DP.dp)
+            .border(1.dp, colors.outline.copy(alpha = .35f), shape)
             .clip(shape).background(colors.surface).testTag("bottom-navigation"),
         contentAlignment = Alignment.CenterStart,
     ) {

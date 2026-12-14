@@ -19,4 +19,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MJ Base"
-include(":mj-ui", ":sample")
+include(":mj-foundation", ":mj-ui", ":sample")

@@ -1,5 +1,7 @@
 package dev.mjbase.ui
 
+import dev.mjbase.foundation.MjDimensions
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -92,7 +94,7 @@ private val WatchLight = lightColorScheme(
 private val MjShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(MjDimensions.MEDIUM_CORNER_RADIUS_DP.dp),
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
@@ -119,9 +121,9 @@ enum class MjThemeMode { System, Light, Dark }
 object MjDefaults {
     val lightColorScheme: ColorScheme = WatchLight
     val darkColorScheme: ColorScheme = WatchDark
-    val minimumTarget = 48.dp
-    val primaryActionHeight = 52.dp
-    val screenWidth = 640.dp
+    val minimumTarget = MjDimensions.MIN_TOUCH_TARGET_DP.dp
+    val primaryActionHeight = MjDimensions.PRIMARY_ACTION_HEIGHT_DP.dp
+    val screenWidth = MjDimensions.CONTENT_MAX_WIDTH_DP.dp
     val compactWidth = 600.dp
     val expandedWidth = 840.dp
 }

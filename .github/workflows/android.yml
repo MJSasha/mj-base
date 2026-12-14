@@ -17,6 +17,7 @@ jobs:
     with:
       gradle-tasks: >-
         :mj-ui:lintRelease :mj-ui:assembleDebugAndroidTest :sample:lintDebug :sample:assembleDebugAndroidTest
+        :mj-foundation:publishReleasePublicationToLocalBuildRepository
         :mj-ui:publishReleasePublicationToLocalBuildRepository
       verification-tasks: '-PusePublishedMjUi :sample:assembleDebug'
       artifact-path: |
@@ -41,6 +42,6 @@ jobs:
       - run: sdkmanager "platforms;android-36"
       - name: Match package version and tag
         run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^mjUiVersion=//p' gradle.properties)"
-      - run: ./gradlew :mj-ui:publishReleasePublicationToGithubPackagesRepository
+      - run: ./gradlew :mj-foundation:publishReleasePublicationToGithubPackagesRepository :mj-ui:publishReleasePublicationToGithubPackagesRepository
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

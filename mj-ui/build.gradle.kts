@@ -26,6 +26,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation(project(":mj-foundation"))
     api(platform("androidx.compose:compose-bom:${libs.versions.compose.get()}"))
     api("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:${libs.versions.activity.get()}")

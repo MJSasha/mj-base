@@ -1,4 +1,6 @@
-# Подключение MJ UI
+# Подключение MJ Base
+
+`dev.mjbase:mj-ui` содержит Kotlin-компоненты Compose. Для приложений на Android Views подключайте `dev.mjbase:mj-foundation` той же версии. Этот JAR предоставляет `dev.mjbase.foundation.MjDimensions` и не добавляет Compose или другие зависимости. Переводите значения из dp в пиксели средствами приложения.
 
 ## Из Maven
 
@@ -35,10 +37,12 @@ mj-ui = { module = "dev.mjbase:mj-ui", version.ref = "mj-ui" }
 ./gradlew --include-build ../mj-base :app:assembleDebug
 ```
 
-Gradle подставит проект `:mj-ui` вместо Maven-артефакта. Для проверки именно AAR внутри MJ Base используйте два отдельных запуска:
+Gradle подставит проекты `:mj-ui` и `:mj-foundation` вместо Maven-артефактов. Для воспроизводимой сборки можно закрепить ревизию MJ Base в Git submodule и включить его через `includeBuild("vendor/mj-base")`. В CI checkout должен загрузить submodule.
+
+Для проверки опубликованных локально артефактов внутри MJ Base используйте два отдельных запуска:
 
 ```shell
-./gradlew :mj-ui:publishReleasePublicationToLocalBuildRepository
+./gradlew :mj-foundation:publishReleasePublicationToLocalBuildRepository :mj-ui:publishReleasePublicationToLocalBuildRepository
 ./gradlew -PusePublishedMjUi :sample:assembleDebug
 ```
 
