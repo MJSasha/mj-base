@@ -286,6 +286,8 @@ private fun AppearanceScreen(
                 Icons.Outlined.PlayCircleOutline, onReplay,
             )
         }
-        MjUpdatesRow(updates, onOpenUpdates)
+        MjPreferenceCard(stringResource(R.string.application), Icons.Outlined.Info) {
+            MjUpdatesPreferenceLink(updates, onOpenUpdates)
+        }
     }
 }

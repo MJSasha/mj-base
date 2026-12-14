@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mjbase.ui.MjAction
 import dev.mjbase.ui.MjBoundedPane
+import dev.mjbase.ui.MjPreferenceLink
 import dev.mjbase.ui.MjSettingsGroup
 import dev.mjbase.ui.MjSettingsRow
 import dev.mjbase.ui.MjToggle
@@ -58,12 +59,24 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MjUpdatesRow(session: MjUpdateSession, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val state by session.state.collectAsStateWithLifecycle()
-    val detail = state.release?.let { stringResource(R.string.mj_update_version_available, it.name, it.code) }
-        ?: stringResource(R.string.mj_update_build, session.installedVersion, session.installedCode)
     MjSettingsGroup(modifier) {
-        MjSettingsRow(stringResource(R.string.mj_updates), onOpen, description = detail, icon = Icons.Outlined.SystemUpdate)
+        MjSettingsRow(stringResource(R.string.mj_updates), onOpen, description = updateRowDetail(session),
+            icon = Icons.Outlined.SystemUpdate)
     }
+}
+
+/** An updates link for use inside a Reader-style settings card. */
+@Composable
+fun MjUpdatesPreferenceLink(session: MjUpdateSession, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    MjPreferenceLink(stringResource(R.string.mj_updates), updateRowDetail(session), Icons.Outlined.SystemUpdate,
+        onOpen, modifier)
+}
+
+@Composable
+private fun updateRowDetail(session: MjUpdateSession): String {
+    val state by session.state.collectAsStateWithLifecycle()
+    return state.release?.let { stringResource(R.string.mj_update_version_available, it.name, it.code) }
+        ?: stringResource(R.string.mj_update_build, session.installedVersion, session.installedCode)
 }
 
 /** Mobile Watch layout. The host app still owns navigation and system Back. */

@@ -3,6 +3,7 @@
     <string name="components">Components</string>
     <string name="layout">Layout</string>
     <string name="appearance">Appearance</string>
+    <string name="application">App</string>
     <string name="controls">Actions</string>
     <string name="controls_hint">Run an action to see its loading state.</string>
     <string name="primary_action">Run action</string>

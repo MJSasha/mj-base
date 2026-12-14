@@ -3,6 +3,7 @@
     <string name="components">Компоненты</string>
     <string name="layout">Компоновка</string>
     <string name="appearance">Оформление</string>
+    <string name="application">Приложение</string>
     <string name="controls">Действия</string>
     <string name="controls_hint">Запустите действие, чтобы увидеть состояние загрузки.</string>
     <string name="primary_action">Запустить действие</string>
