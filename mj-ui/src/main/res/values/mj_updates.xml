@@ -11,10 +11,10 @@
     <string name="mj_update_action">Update</string>
     <string name="mj_update_android_confirmation">Android will ask you to confirm installation.</string>
     <string name="mj_update_automatic">Automatic checks</string>
-    <string name="mj_update_background">Check and download in the background on an unmetered network.</string>
-    <string name="mj_update_on_open">Check when the app opens.</string>
+    <string name="mj_update_background">Check and download in background</string>
+    <string name="mj_update_on_open">When opening the app</string>
     <string name="mj_update_releases">All versions on GitHub</string>
-    <string name="mj_update_no_browser">Could not open GitHub Releases on this device.</string>
+    <string name="mj_update_no_browser">No browser available on this device</string>
     <string name="mj_update_offer">Version %1$s is available. Android will ask before installing.</string>
     <string name="mj_update_later">Later</string>
     <string name="mj_update_ready">Update ready</string>

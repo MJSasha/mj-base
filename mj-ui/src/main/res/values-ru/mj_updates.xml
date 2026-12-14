@@ -10,11 +10,11 @@
     <string name="mj_update_check">Проверить обновления</string>
     <string name="mj_update_action">Обновить</string>
     <string name="mj_update_android_confirmation">Android попросит подтвердить установку.</string>
-    <string name="mj_update_automatic">Автоматическая проверка</string>
-    <string name="mj_update_background">Проверяем и загружаем в фоне в сети без тарификации.</string>
-    <string name="mj_update_on_open">Проверяем при открытии приложения.</string>
+    <string name="mj_update_automatic">Автопроверка</string>
+    <string name="mj_update_background">Проверка и фоновая загрузка</string>
+    <string name="mj_update_on_open">При открытии приложения</string>
     <string name="mj_update_releases">Все версии на GitHub</string>
-    <string name="mj_update_no_browser">Не удалось открыть GitHub Releases на этом устройстве.</string>
+    <string name="mj_update_no_browser">На устройстве нет браузера</string>
     <string name="mj_update_offer">Доступна версия %1$s. Android попросит подтвердить установку.</string>
     <string name="mj_update_later">Позже</string>
     <string name="mj_update_ready">Обновление готово</string>
