@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -25,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,6 +97,41 @@ fun MjPreferenceLink(
     modifier: Modifier = Modifier,
     trailingIcon: ImageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
 ) {
+    PreferenceRow(title, value, icon, modifier, interaction = {
+        Modifier.clickable(interactionSource = it, indication = null, role = Role.Button, onClick = onClick)
+    }) {
+        Icon(trailingIcon, null, Modifier.size(Metrics.ICON_DP.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun MjPreferenceToggle(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    icon: ImageVector? = null,
+) {
+    PreferenceRow(title, value, icon, modifier, interaction = {
+        Modifier.toggleable(
+            value = checked, interactionSource = it, indication = null,
+            role = Role.Switch, onValueChange = onCheckedChange,
+        )
+    }) {
+        Switch(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun PreferenceRow(
+    title: String,
+    value: String?,
+    icon: ImageVector?,
+    modifier: Modifier,
+    interaction: (MutableInteractionSource) -> Modifier,
+    trailing: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(Metrics.LINK_RADIUS_DP.dp)
     val interactions = remember { MutableInteractionSource() }
@@ -113,12 +150,14 @@ fun MjPreferenceLink(
         modifier.fillMaxWidth().heightIn(min = Metrics.LINK_HEIGHT_DP.dp).clip(shape)
             .background(background)
             .then(if (focused && !pressed) Modifier.border(2.dp, colors.primary, shape) else Modifier)
-            .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
+            .then(interaction(interactions))
             .padding(horizontal = Metrics.LINK_HORIZONTAL_PADDING_DP.dp, vertical = Metrics.LINK_VERTICAL_PADDING_DP.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(Metrics.ICON_DP.dp), tint = colors.onSurface)
-        Spacer(Modifier.width(Metrics.ICON_GAP_DP.dp))
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(Metrics.ICON_DP.dp), tint = colors.onSurface)
+            Spacer(Modifier.width(Metrics.ICON_GAP_DP.dp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Metrics.VALUE_GAP_DP.dp)) {
             Text(title, fontSize = Metrics.TITLE_SP.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
             if (!value.isNullOrEmpty()) {
@@ -126,7 +165,7 @@ fun MjPreferenceLink(
             }
         }
         Spacer(Modifier.width(Metrics.TRAILING_GAP_DP.dp))
-        Icon(trailingIcon, null, Modifier.size(Metrics.ICON_DP.dp), tint = colors.onSurfaceVariant)
+        trailing()
     }
 }
 

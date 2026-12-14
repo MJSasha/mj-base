@@ -2,7 +2,7 @@
 
 `dev.mjbase:mj-ui` содержит Kotlin-компоненты Compose. Для приложений на Android Views подключайте `dev.mjbase:mj-foundation` той же версии. Этот AAR предоставляет `dev.mjbase.foundation.MjDimensions` и `MjSettingsViews` без зависимостей на Compose и Kotlin.
 
-Для настроек в стиле MJ Reader сочетайте `MjPreferenceCard`, `MjPreferenceLink` и `MjPreferenceDivider` в Compose. В Android Views используйте `MjSettingsViews.addCard`, `addHeading`, `addDivider` и `Link`. Обе версии используют размеры из `MjSettingsDimensions`. Приложение определяет палитру, иконки, маршруты и содержимое карточек. Для TV действуют правила фокуса и настройки MJ Watch.
+Для настроек в стиле MJ Reader сочетайте `MjPreferenceCard`, `MjPreferenceLink`, `MjPreferenceToggle` и `MjPreferenceDivider` в Compose. В Android Views используйте `MjSettingsViews.addCard`, `addHeading`, `addDivider` и `Link`. Обе версии используют размеры из `MjSettingsDimensions`. Приложение определяет палитру, иконки, маршруты и содержимое карточек. Для TV действуют правила фокуса и настройки MJ Watch.
 
 ## Из Maven
 

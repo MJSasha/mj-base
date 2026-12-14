@@ -276,9 +276,9 @@ private fun AppearanceScreen(
             }
         }
         MjPreferenceCard(stringResource(R.string.appearance), Icons.Outlined.Palette) {
-            MjToggle(
+            MjPreferenceToggle(
                 stringResource(R.string.notifications), notifications, { notifications = it },
-                description = stringResource(R.string.notifications_hint), icon = Icons.Outlined.Notifications,
+                value = stringResource(R.string.notifications_hint), icon = Icons.Outlined.Notifications,
             )
             MjPreferenceDivider()
             MjPreferenceLink(
