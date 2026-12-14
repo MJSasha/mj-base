@@ -87,6 +87,41 @@ fun MjUpdatesPage(
     backLabel: String,
     modifier: Modifier = Modifier,
 ) {
+    UpdatesPageLayout(onBack, backLabel, modifier) { MjUpdatesScreen(session, it) }
+}
+
+/** Values displayed by the shared page when the app already owns its update engine. */
+data class MjUpdatesOverview(
+    val installedVersion: String,
+    val installedCode: Long,
+    val release: MjRelease?,
+    val automatic: Boolean,
+    val backgroundEnabled: Boolean,
+    val releasesUrl: String?,
+)
+
+@Composable
+fun MjUpdatesPage(
+    overview: MjUpdatesOverview,
+    onBack: () -> Unit,
+    backLabel: String,
+    onAutomaticChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    notificationAction: @Composable (Modifier) -> Unit = {},
+    actions: @Composable ColumnScope.(Modifier) -> Unit,
+) {
+    UpdatesPageLayout(onBack, backLabel, modifier) {
+        UpdatesOverview(overview, onAutomaticChange, it, notificationAction, actions)
+    }
+}
+
+@Composable
+private fun UpdatesPageLayout(
+    onBack: () -> Unit,
+    backLabel: String,
+    modifier: Modifier,
+    content: @Composable (Modifier) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxSize()) {
         Row(
@@ -105,10 +140,7 @@ fun MjUpdatesPage(
             )
         }
         MjBoundedPane(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-            MjUpdatesScreen(
-                session,
-                Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-            )
+            content(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp))
         }
     }
 }
@@ -117,8 +149,47 @@ fun MjUpdatesPage(
 @Composable
 fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
     val state by session.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val release = state.release
+    val colors = MaterialTheme.colorScheme
+    UpdatesOverview(
+        MjUpdatesOverview(session.installedVersion, session.installedCode, release, state.automatic,
+            session.backgroundEnabled, session.releasesUrl),
+        session::setAutomatic,
+        modifier,
+        notificationAction = { NotificationPermission(session.notificationChannel, it) },
+    ) { width ->
+        when {
+            state.checking -> MjAction(stringResource(R.string.mj_update_checking), {}, width, loading = true)
+            release == null -> MjAction(stringResource(R.string.mj_update_check), session::check, width)
+            state.downloading -> UpdateProgress(release, state.downloaded)
+            state.ready -> InstallAction(session, width, label = stringResource(R.string.mj_update_action))
+            else -> MjAction(stringResource(R.string.mj_update_action), session::download, width)
+        }
+        if (release != null && !state.checking && !state.downloading) {
+            Text(
+                stringResource(R.string.mj_update_android_confirmation),
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+        }
+        state.message?.let {
+            Text(
+                stringResource(it.textRes()), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpdatesOverview(
+    overview: MjUpdatesOverview,
+    onAutomaticChange: (Boolean) -> Unit,
+    modifier: Modifier,
+    notificationAction: @Composable (Modifier) -> Unit,
+    actions: @Composable ColumnScope.(Modifier) -> Unit,
+) {
+    val context = LocalContext.current
+    val release = overview.release
     var browserError by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -145,48 +216,26 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
                         Text(
                             stringResource(
                                 if (release == null) R.string.mj_update_build else R.string.mj_update_installed_build,
-                                session.installedVersion, session.installedCode,
+                                overview.installedVersion, overview.installedCode,
                             ),
                             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                         )
                     }
                 }
 
-                val width = Modifier.fillMaxWidth()
-                when {
-                    state.checking -> MjAction(stringResource(R.string.mj_update_checking), {}, width, loading = true)
-                    release == null -> MjAction(stringResource(R.string.mj_update_check), session::check, width)
-                    state.downloading -> UpdateProgress(release, state.downloaded)
-                    state.ready -> InstallAction(session, width, label = stringResource(R.string.mj_update_action))
-                    else -> MjAction(stringResource(R.string.mj_update_action), session::download, width)
-                }
-                if (release != null && !state.checking && !state.downloading) {
-                    Text(
-                        stringResource(R.string.mj_update_android_confirmation),
-                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                    )
-                }
-                state.message?.let {
-                    Text(
-                        stringResource(it.textRes()), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                    )
-                }
+                actions(Modifier.fillMaxWidth())
             }
         }
         MjSettingsGroup {
             MjToggle(
-                stringResource(R.string.mj_update_automatic), state.automatic, session::setAutomatic,
-                description = stringResource(if (session.backgroundEnabled) R.string.mj_update_background else R.string.mj_update_on_open),
+                stringResource(R.string.mj_update_automatic), overview.automatic, onAutomaticChange,
+                description = stringResource(if (overview.backgroundEnabled) R.string.mj_update_background else R.string.mj_update_on_open),
             )
-            if (state.automatic && session.backgroundEnabled) {
-                NotificationPermission(
-                    session.notificationChannel,
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                )
+            if (overview.automatic && overview.backgroundEnabled) {
+                notificationAction(Modifier.padding(horizontal = 16.dp).fillMaxWidth())
             }
         }
-        session.releasesUrl?.let { releases ->
+        overview.releasesUrl?.let { releases ->
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outline.copy(alpha = .18f))
             Surface(
                 onClick = {
