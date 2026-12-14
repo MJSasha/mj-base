@@ -131,16 +131,18 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
             }
         }
         session.releasesUrl?.let { releases ->
-            MjSettingsRow(
-                stringResource(R.string.mj_update_releases),
-                onClick = {
-                    browserError = try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releases)))
-                        false
-                    } catch (_: ActivityNotFoundException) { true }
-                },
-                trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
-            )
+            MjSettingsGroup {
+                MjSettingsRow(
+                    stringResource(R.string.mj_update_releases),
+                    onClick = {
+                        browserError = try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releases)))
+                            false
+                        } catch (_: ActivityNotFoundException) { true }
+                    },
+                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
+                )
+            }
         }
         if (browserError) Text(stringResource(R.string.mj_update_no_browser), color = colors.error)
     }
