@@ -1,22 +1,25 @@
 plugins {
-    `java-library`
+    alias(libs.plugins.android.library)
     `maven-publish`
 }
 
 group = "dev.mjbase"
 version = providers.gradleProperty("mjUiVersion").get()
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-    withSourcesJar()
+android {
+    namespace = "dev.mjbase.foundation"
+    compileSdk = 36
+    defaultConfig { minSdk = 26 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    publishing { singleVariant("release") { withSourcesJar() } }
 }
 
 publishing {
     publications {
-        register<MavenPublication>("release") {
-            from(components["java"])
-        }
+        register<MavenPublication>("release")
     }
     repositories {
         maven {
@@ -31,5 +34,11 @@ publishing {
                 password = providers.environmentVariable("GITHUB_TOKEN").orNull
             }
         }
+    }
+}
+
+afterEvaluate {
+    publishing.publications.named<MavenPublication>("release") {
+        from(components["release"])
     }
 }

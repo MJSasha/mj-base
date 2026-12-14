@@ -275,14 +275,15 @@ private fun AppearanceScreen(
                 MjChip(stringResource(label), mode == choice, { onModeChanged(choice) })
             }
         }
-        MjSettingsGroup {
+        MjPreferenceCard(stringResource(R.string.appearance), Icons.Outlined.Palette) {
             MjToggle(
                 stringResource(R.string.notifications), notifications, { notifications = it },
                 description = stringResource(R.string.notifications_hint), icon = Icons.Outlined.Notifications,
             )
-            MjSettingsRow(
-                stringResource(R.string.animation), onReplay,
-                description = stringResource(R.string.animation_hint), icon = Icons.Outlined.PlayCircleOutline,
+            MjPreferenceDivider()
+            MjPreferenceLink(
+                stringResource(R.string.animation), stringResource(R.string.animation_hint),
+                Icons.Outlined.PlayCircleOutline, onReplay,
             )
         }
         MjUpdatesRow(updates, onOpenUpdates)
