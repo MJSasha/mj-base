@@ -59,8 +59,8 @@ import kotlinx.coroutines.launch
 
 private class SettingsDownload(
     val session: MjUpdateSession,
-    val releaseCode: Long?,
-    val onStart: (Long) -> Unit,
+    val active: Boolean,
+    val onStart: () -> Unit,
 )
 
 private val LocalSettingsDownload = compositionLocalOf<SettingsDownload?> { null }
@@ -184,14 +184,14 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
                 )
                 InstallAction(
                     session, width,
-                    autoInstall = state.promptInstall && settingsDownload?.releaseCode == release.code,
+                    autoInstall = state.promptInstall && settingsDownload?.active == true,
                     onOpened = session::dismissInstall,
                 )
             }
             else -> MjAction(
                 stringResource(R.string.mj_update_action),
                 {
-                    settingsDownload?.onStart?.invoke(release.code)
+                    settingsDownload?.onStart?.invoke()
                     session.download()
                 },
                 width,
@@ -307,7 +307,7 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
     val focused = LocalWindowInfo.current.isWindowFocused
     var offered by rememberSaveable { mutableStateOf<Long?>(null) }
     var downloadError by rememberSaveable { mutableStateOf(false) }
-    var settingsReleaseCode by rememberSaveable(session) { mutableStateOf<Long?>(null) }
+    var startedInSettings by rememberSaveable(session) { mutableStateOf(false) }
     var interacting by remember { mutableStateOf(false) }
     var keyDown by remember { mutableStateOf(false) }
     var lastInput by remember { mutableIntStateOf(0) }
@@ -319,7 +319,6 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
     }
     val release = state.release
     val updateActive = release != null && (state.downloading || state.ready && state.promptInstall)
-    val startedInSettings = release != null && settingsReleaseCode == release.code
     LaunchedEffect(state.message, startedInSettings) {
         downloadError = !startedInSettings && state.message == MjUpdateMessage.DownloadFailed
     }
@@ -355,9 +354,9 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
             }
         }
     } else Modifier
-    val settingsDownload = remember(session, settingsReleaseCode) {
-        SettingsDownload(session, settingsReleaseCode) { code ->
-            settingsReleaseCode = code
+    val settingsDownload = remember(session, startedInSettings) {
+        SettingsDownload(session, startedInSettings) {
+            startedInSettings = true
             offered = null
             downloadError = false
         }
@@ -383,7 +382,7 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
                 if (state.ready) InstallAction(session, onOpened = { offered = null })
                 else MjAction(stringResource(R.string.mj_update_action), {
                     offered = null
-                    settingsReleaseCode = null
+                    startedInSettings = false
                     session.download()
                 })
             },
