@@ -41,22 +41,28 @@ class GalleryTest {
     }
 
     @Test
-    fun updateScreenDownloadsCancelsAndOffersInstallation() {
+    fun updateScreenDownloadsCancelsAndOffersInstallationInline() {
         ui.onNodeWithContentDescription(text(R.string.appearance)).performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_check)).performScrollTo().performClick()
         val download = hasText(updateText(dev.mjbase.ui.R.string.mj_update_action))
         ui.waitUntil(5_000) { ui.onAllNodes(download).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(download).performScrollTo().performClick()
-        ui.onNode(hasTestTag("update-download-progress") and hasAnyAncestor(isDialog())).assertIsDisplayed()
-        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancel)).performClick()
+        val progress = ui.onNodeWithTag("update-download-progress")
+        progress.performScrollTo().assertIsDisplayed()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancel)).performScrollTo().performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancelled)).assertExists()
-        ui.onNode(download).performClick()
-        val ready = hasText(updateText(dev.mjbase.ui.R.string.mj_update_ready))
+        ui.onNode(download).performScrollTo().performClick()
+        ui.onNodeWithText(text(R.string.back_to_settings)).performScrollTo().performClick()
+        progress.assertDoesNotExist()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
+        val ready = hasText(updateText(dev.mjbase.ui.R.string.mj_update_install))
         ui.waitUntil(8_000) { ui.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_later)).performClick()
-        ui.onNode(ready).assertDoesNotExist()
-        ui.onNode(download).assertExists()
+        ui.onNode(ready).performScrollTo().assertIsDisplayed()
+        progress.assertDoesNotExist()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
     }
 
     private fun updateText(id: Int) = ui.activity.getString(id)

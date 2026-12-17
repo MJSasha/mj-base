@@ -57,6 +57,14 @@ import dev.mjbase.ui.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private class SettingsDownload(
+    val session: MjUpdateSession,
+    val releaseCode: Long?,
+    val onStart: (Long) -> Unit,
+)
+
+private val LocalSettingsDownload = compositionLocalOf<SettingsDownload?> { null }
+
 @Composable
 fun MjUpdatesRow(session: MjUpdateSession, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     MjSettingsGroup(modifier) {
@@ -150,6 +158,7 @@ private fun UpdatesPageLayout(
 fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
     val state by session.state.collectAsStateWithLifecycle()
     val release = state.release
+    val settingsDownload = LocalSettingsDownload.current?.takeIf { it.session === session }
     val colors = MaterialTheme.colorScheme
     UpdatesOverview(
         MjUpdatesOverview(session.installedVersion, session.installedCode, release, state.automatic,
@@ -161,9 +170,32 @@ fun MjUpdatesScreen(session: MjUpdateSession, modifier: Modifier = Modifier) {
         when {
             state.checking -> MjAction(stringResource(R.string.mj_update_checking), {}, width, loading = true)
             release == null -> MjAction(stringResource(R.string.mj_update_check), session::check, width)
-            state.downloading -> UpdateProgress(release, state.downloaded)
-            state.ready -> InstallAction(session, width, label = stringResource(R.string.mj_update_action))
-            else -> MjAction(stringResource(R.string.mj_update_action), session::download, width)
+            state.downloading -> {
+                UpdateProgress(release, state.downloaded)
+                TextButton(session::cancelDownload, width) {
+                    Text(stringResource(R.string.mj_update_cancel))
+                }
+            }
+            state.ready -> {
+                Text(
+                    stringResource(R.string.mj_update_ready_body, release.name),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                )
+                InstallAction(
+                    session, width,
+                    autoInstall = state.promptInstall && settingsDownload?.releaseCode == release.code,
+                    onOpened = session::dismissInstall,
+                )
+            }
+            else -> MjAction(
+                stringResource(R.string.mj_update_action),
+                {
+                    settingsDownload?.onStart?.invoke(release.code)
+                    session.download()
+                },
+                width,
+            )
         }
         if (release != null && !state.checking && !state.downloading) {
             Text(
@@ -275,6 +307,7 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
     val focused = LocalWindowInfo.current.isWindowFocused
     var offered by rememberSaveable { mutableStateOf<Long?>(null) }
     var downloadError by rememberSaveable { mutableStateOf(false) }
+    var settingsReleaseCode by rememberSaveable(session) { mutableStateOf<Long?>(null) }
     var interacting by remember { mutableStateOf(false) }
     var keyDown by remember { mutableStateOf(false) }
     var lastInput by remember { mutableIntStateOf(0) }
@@ -285,18 +318,21 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
         onDispose { lifecycle.removeObserver(observer) }
     }
     val release = state.release
-    val showProgress = release != null && (state.downloading || state.ready && state.promptInstall)
-    LaunchedEffect(state.message) { downloadError = state.message == MjUpdateMessage.DownloadFailed }
+    val updateActive = release != null && (state.downloading || state.ready && state.promptInstall)
+    val startedInSettings = release != null && settingsReleaseCode == release.code
+    LaunchedEffect(state.message, startedInSettings) {
+        downloadError = !startedInSettings && state.message == MjUpdateMessage.DownloadFailed
+    }
     val eligible = safeHome && focused && stage == Lifecycle.State.RESUMED && state.automatic &&
-        release != null && !state.checking && !showProgress && !interacting && !keyDown
+        release != null && !state.checking && !updateActive && !interacting && !keyDown
     LaunchedEffect(focused, safeHome) {
         if (!focused || !safeHome) {
             interacting = false
             keyDown = false
         }
     }
-    LaunchedEffect(safeHome, release?.code, state.automatic, showProgress) {
-        if (!safeHome || offered != release?.code || !state.automatic || showProgress) offered = null
+    LaunchedEffect(safeHome, release?.code, state.automatic, updateActive) {
+        if (!safeHome || offered != release?.code || !state.automatic || updateActive) offered = null
     }
     LaunchedEffect(eligible, lastInput, release?.code) {
         if (eligible && offered == null) {
@@ -319,11 +355,18 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
             }
         }
     } else Modifier
-    content(input)
+    val settingsDownload = remember(session, settingsReleaseCode) {
+        SettingsDownload(session, settingsReleaseCode) { code ->
+            settingsReleaseCode = code
+            offered = null
+            downloadError = false
+        }
+    }
+    CompositionLocalProvider(LocalSettingsDownload provides settingsDownload) { content(input) }
     if (release == null) return
-    if (showProgress) {
-        UpdateDialog(session, state, release)
-    } else if (downloadError) {
+    if (updateActive) {
+        if (!startedInSettings) UpdateDialog(session, state, release)
+    } else if (downloadError && !startedInSettings) {
         AlertDialog(
             onDismissRequest = { downloadError = false },
             title = { Text(stringResource(R.string.mj_update_failed_title)) },
@@ -338,7 +381,11 @@ fun MjUpdateHost(session: MjUpdateSession, safeHome: Boolean, content: @Composab
             text = { Text(stringResource(R.string.mj_update_offer, release.name)) },
             confirmButton = {
                 if (state.ready) InstallAction(session, onOpened = { offered = null })
-                else MjAction(stringResource(R.string.mj_update_action), { offered = null; session.download() })
+                else MjAction(stringResource(R.string.mj_update_action), {
+                    offered = null
+                    settingsReleaseCode = null
+                    session.download()
+                })
             },
             dismissButton = { TextButton({ offered = null }) { Text(stringResource(R.string.mj_update_later)) } },
         )
