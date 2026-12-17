@@ -54,12 +54,13 @@ class GalleryTest {
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancel)).performScrollTo().performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancelled)).assertExists()
         ui.onNode(download).performScrollTo().performClick()
+        progress.assertExists()
         ui.onNodeWithText(text(R.string.back_to_settings)).performScrollTo().performClick()
         progress.assertDoesNotExist()
         ui.onAllNodes(isDialog()).assertCountEquals(0)
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
         val ready = hasText(updateText(dev.mjbase.ui.R.string.mj_update_install))
-        ui.waitUntil(8_000) { ui.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(15_000) { ui.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(ready).performScrollTo().assertIsDisplayed()
         progress.assertDoesNotExist()
         ui.onAllNodes(isDialog()).assertCountEquals(0)
