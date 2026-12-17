@@ -207,7 +207,7 @@ fun MjToggle(
         label, description, icon,
         modifier.fillMaxWidth().heightIn(min = MjDefaults.minimumTarget)
             .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange),
-        trailing = { Switch(checked, onCheckedChange = null) },
+        trailing = { MjSwitchIndicator(checked) },
     )
 }
 

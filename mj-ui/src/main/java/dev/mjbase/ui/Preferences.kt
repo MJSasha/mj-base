@@ -26,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,7 +119,7 @@ fun MjPreferenceToggle(
             role = Role.Switch, onValueChange = onCheckedChange,
         )
     }) {
-        Switch(checked, onCheckedChange = null, modifier = Modifier.scale(.9f))
+        MjSwitchIndicator(checked, Modifier.scale(.9f))
     }
 }
 
