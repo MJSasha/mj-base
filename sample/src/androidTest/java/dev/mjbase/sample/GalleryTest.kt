@@ -1,7 +1,10 @@
 package dev.mjbase.sample
 
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,6 +41,33 @@ class GalleryTest {
         ui.onRoot().performTouchInput { swipeLeft(startX = width * .8f, endX = width * .2f) }
         ui.onNodeWithContentDescription(text(R.string.layout)).assertIsSelected()
         ui.onNodeWithText(text(R.string.task_pane)).assertIsDisplayed()
+    }
+
+    @Test
+    fun changesSwitchStateImmediatelyAndAnimatesTheTrackColor() {
+        ui.onNodeWithContentDescription(text(R.string.appearance)).performClick()
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
+        val automatic = ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_automatic))
+        automatic.performScrollTo().assertIsOff()
+        fun trackColor() = automatic.captureToImage().toPixelMap().let { pixels ->
+            val x = with(ui.density) { 42.dp.roundToPx() }
+            val y = with(ui.density) { 13.dp.roundToPx() }
+            pixels[pixels.width - x, pixels.height / 2 - y]
+        }
+        val unchecked = trackColor()
+        ui.mainClock.autoAdvance = false
+        try {
+            automatic.performClick()
+            ui.mainClock.advanceTimeBy(64)
+            automatic.assertIsOn()
+            val inMotion = trackColor()
+            ui.mainClock.advanceTimeBy(200)
+            val checked = trackColor()
+            assertNotEquals(unchecked, inMotion)
+            assertNotEquals(checked, inMotion)
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
     }
 
     @Test
