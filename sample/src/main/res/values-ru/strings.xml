@@ -33,4 +33,5 @@
     <string name="animation">Анимация запуска</string>
     <string name="animation_hint">Повторить анимацию знака MJ</string>
     <string name="back_to_settings">К настройкам</string>
+    <string name="loading_preview">Загрузка настроек</string>
 </resources>
