@@ -33,4 +33,5 @@
     <string name="animation">Launch animation</string>
     <string name="animation_hint">Replay the layered MJ mark</string>
     <string name="back_to_settings">Back to settings</string>
+    <string name="loading_preview">Loading preview</string>
 </resources>
