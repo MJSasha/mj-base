@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Скелетоны плавно меняют тон как в MJ Watch. Compose и Android Views могут использовать общий ритм из `mj-foundation`.
+
 ## 0.1.0
 
 - Kotlin и Compose: тема MJ, контролы, карточки, настройки, компактная навигация и ограниченная панель.
