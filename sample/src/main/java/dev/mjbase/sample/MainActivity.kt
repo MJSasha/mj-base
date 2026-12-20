@@ -292,7 +292,7 @@ private fun AppearanceScreen(
         MjPreferenceCard(stringResource(R.string.loading_preview), Icons.Outlined.HourglassEmpty) {
             MjSkeletonScope {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MjSkeletonBlock(Modifier.fillMaxWidth(.68f).height(14.dp))
+                    MjSkeletonBlock(Modifier.fillMaxWidth(.68f).height(14.dp), highlight = true)
                     MjSkeletonBlock(Modifier.fillMaxWidth().height(56.dp))
                 }
             }
