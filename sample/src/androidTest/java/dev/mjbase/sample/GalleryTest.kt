@@ -1,9 +1,13 @@
 package dev.mjbase.sample
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -43,6 +47,21 @@ class GalleryTest {
     }
 
     @Test
+    fun screenTracksFingerAndReturnsWhenGestureIsCancelled() {
+        val title = ui.onNodeWithText(text(R.string.components))
+        val initialLeft = title.getUnclippedBoundsInRoot().left
+        ui.onRoot().performTouchInput {
+            down(Offset(width * .8f, height * .35f))
+            moveTo(Offset(width * .55f, height * .35f))
+        }
+        check(title.getUnclippedBoundsInRoot().left < initialLeft)
+        ui.onNodeWithContentDescription(text(R.string.components)).assertIsSelected()
+        ui.onRoot().performTouchInput { cancel() }
+        check(title.getUnclippedBoundsInRoot().left == initialLeft)
+        ui.onNodeWithContentDescription(text(R.string.components)).assertIsSelected()
+    }
+
+    @Test
     fun loadingExampleAnnouncesProgressAndReplacesItWithContent() {
         ui.onNodeWithContentDescription(text(R.string.layout)).performClick()
         val progress = ui.onNodeWithContentDescription(text(R.string.loading_documents))
@@ -55,23 +74,56 @@ class GalleryTest {
         ui.onNodeWithText(text(R.string.documents_ready)).performScrollTo().assertIsDisplayed()
     }
 
+    fun changesSwitchStateImmediatelyAndAnimatesTheTrackColor() {
+        ui.onNodeWithContentDescription(text(R.string.appearance)).performClick()
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
+        val automatic = ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_automatic))
+        automatic.performScrollTo().assertIsOff()
+        fun trackColor() = automatic.captureToImage().toPixelMap().let { pixels ->
+            val x = with(ui.density) { 42.dp.roundToPx() }
+            val y = with(ui.density) { 13.dp.roundToPx() }
+            pixels[pixels.width - x, pixels.height / 2 - y]
+        }
+        val unchecked = trackColor()
+        ui.mainClock.autoAdvance = false
+        try {
+            automatic.performClick()
+            ui.mainClock.advanceTimeBy(64)
+            automatic.assertIsOn()
+            val inMotion = trackColor()
+            ui.mainClock.advanceTimeBy(200)
+            val checked = trackColor()
+            assertNotEquals(unchecked, inMotion)
+            assertNotEquals(checked, inMotion)
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+    }
+
     @Test
-    fun updateScreenDownloadsCancelsAndOffersInstallation() {
+    fun updateScreenDownloadsCancelsAndOffersInstallationInline() {
         ui.onNodeWithContentDescription(text(R.string.appearance)).performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_check)).performScrollTo().performClick()
         val download = hasText(updateText(dev.mjbase.ui.R.string.mj_update_action))
         ui.waitUntil(5_000) { ui.onAllNodes(download).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(download).performScrollTo().performClick()
-        ui.onNode(hasTestTag("update-download-progress") and hasAnyAncestor(isDialog())).assertIsDisplayed()
-        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancel)).performClick()
+        val progress = ui.onNodeWithTag("update-download-progress")
+        progress.performScrollTo().assertIsDisplayed()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancel)).performScrollTo().performClick()
         ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_cancelled)).assertExists()
-        ui.onNode(download).performClick()
-        val ready = hasText(updateText(dev.mjbase.ui.R.string.mj_update_ready))
-        ui.waitUntil(8_000) { ui.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_update_later)).performClick()
-        ui.onNode(ready).assertDoesNotExist()
-        ui.onNode(download).assertExists()
+        ui.onNode(download).performScrollTo().performClick()
+        progress.assertExists()
+        ui.onNodeWithText(text(R.string.back_to_settings)).performScrollTo().performClick()
+        progress.assertDoesNotExist()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
+        ui.onNodeWithText(updateText(dev.mjbase.ui.R.string.mj_updates)).performScrollTo().performClick()
+        val ready = hasText(updateText(dev.mjbase.ui.R.string.mj_update_install))
+        ui.waitUntil(15_000) { ui.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(ready).performScrollTo().assertIsDisplayed()
+        progress.assertDoesNotExist()
+        ui.onAllNodes(isDialog()).assertCountEquals(0)
     }
 
     private fun updateText(id: Int) = ui.activity.getString(id)

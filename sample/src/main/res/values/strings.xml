@@ -39,4 +39,5 @@
     <string name="documents_ready_hint">You can open the list even when you’re offline.</string>
     <string name="show_content">Show content</string>
     <string name="replay_loading">Replay loading</string>
+    <string name="loading_preview">Loading preview</string>
 </resources>

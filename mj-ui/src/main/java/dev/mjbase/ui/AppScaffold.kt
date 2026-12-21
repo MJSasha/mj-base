@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
@@ -44,21 +45,22 @@ fun MjAppScaffold(
         val showNavigation = navigationVisible && destinations.isNotEmpty()
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val canSwipe = compact && showNavigation && !imeVisible && swipeEnabled
-        val motion = rememberMjNavigationMotion(active, canSwipe, onSelect)
-        val swipe = if (canSwipe) {
-            Modifier.mjDestinationSwipe(
-                destinations.map { it.id }, active, LocalLayoutDirection.current,
-                WindowInsets.systemGestures, motion.onSwipe,
-            )
-        } else Modifier
         val background = MaterialTheme.colorScheme.background
+        val gesture = if (canSwipe) rememberMjDestinationSwipeState(active) else null
+        val arrivedBySwipe = remember(active, gesture) { gesture?.arrivedBySwipe(active) == true }
+        val swipeInput = gesture?.input(
+            active, active, destinations.map { it.id }, LocalLayoutDirection.current,
+            WindowInsets.systemGestures, onSelect,
+        ) ?: Modifier
+        val entrance = if (arrivedBySwipe) Modifier else Modifier.mjScreenEntrance(active)
+        val contentMotion = entrance.then(gesture?.motion(active, background) ?: Modifier)
 
         Scaffold(
             containerColor = background,
             bottomBar = {
                 if (compact) {
                     MjBottomNavigation(
-                        destinations, active, motion.onSelect, swipeTarget = motion.swipeTarget,
+                        destinations, active, onSelect, swipeTarget = gesture?.previewDestination,
                         visible = showNavigation && !imeVisible,
                     )
                 }
@@ -74,14 +76,14 @@ fun MjAppScaffold(
                         destinations.forEach { destination ->
                             NavigationRailItem(
                                 selected = destination.id == active,
-                                onClick = { motion.onSelect(destination.id) },
+                                onClick = { onSelect(destination.id) },
                                 icon = { Icon(destination.icon, destination.label) },
                             )
                         }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxSize().clipToBounds().then(swipe)) {
-                    Box(Modifier.fillMaxSize().then(motion.contentModifier)) {
+                Box(Modifier.weight(1f).fillMaxSize().clipToBounds().then(swipeInput)) {
+                    Box(Modifier.fillMaxSize().then(contentMotion)) {
                         content(windowWidth)
                     }
                 }
