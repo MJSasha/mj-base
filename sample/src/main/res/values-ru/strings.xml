@@ -33,4 +33,10 @@
     <string name="animation">Анимация запуска</string>
     <string name="animation_hint">Повторить анимацию знака MJ</string>
     <string name="back_to_settings">К настройкам</string>
+    <string name="content_loading">Загрузка контента</string>
+    <string name="loading_documents">Загружаем документы</string>
+    <string name="documents_ready">Документы готовы</string>
+    <string name="documents_ready_hint">Список можно открыть даже без сети.</string>
+    <string name="show_content">Показать контент</string>
+    <string name="replay_loading">Повторить загрузку</string>
 </resources>

@@ -33,4 +33,10 @@
     <string name="animation">Launch animation</string>
     <string name="animation_hint">Replay the layered MJ mark</string>
     <string name="back_to_settings">Back to settings</string>
+    <string name="content_loading">Content loading</string>
+    <string name="loading_documents">Loading documents</string>
+    <string name="documents_ready">Documents are ready</string>
+    <string name="documents_ready_hint">You can open the list even when you’re offline.</string>
+    <string name="show_content">Show content</string>
+    <string name="replay_loading">Replay loading</string>
 </resources>

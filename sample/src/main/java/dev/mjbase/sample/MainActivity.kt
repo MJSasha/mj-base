@@ -20,9 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -92,79 +90,40 @@ private fun Gallery(mode: MjThemeMode, onModeChanged: (MjThemeMode) -> Unit, onR
     val updates = remember(updateScope) { SampleUpdates(updateScope) }
     BackHandler(updatesOpen) { updatesOpen = false }
     val screenState = rememberSaveableStateHolder()
-    val layoutDirection = LocalLayoutDirection.current
-    val gestures = WindowInsets.systemGestures
     val keyboard = LocalSoftwareKeyboardController.current
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     MjUpdateHost(updates, safeHome = false) { updateInput ->
-        Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().then(updateInput)) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val compact = maxWidth < MjDefaults.compactWidth
-                val twoColumns = maxWidth >= MjDefaults.expandedWidth && LocalDensity.current.fontScale < 1.6f
-                val swipeEnabled = compact && !modalOpen && !imeVisible && !updatesOpen
-                val motion = rememberMjNavigationMotion(active, swipeEnabled) { active = it }
-                Scaffold(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    bottomBar = {
-                        if (compact) MjBottomNavigation(
-                            destinations, active, motion.onSelect, swipeTarget = motion.swipeTarget,
-                            visible = !imeVisible && !updatesOpen,
-                        )
-                    },
-                ) { padding ->
-                    val swipe = if (swipeEnabled) {
-                        Modifier.mjDestinationSwipe(destinations.map { it.id }, active, layoutDirection, gestures, motion.onSwipe)
-                    } else Modifier
-                    Row(
-                        Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().then(swipe),
+        MjAppScaffold(
+            destinations, active, onSelect = { active = it }, modifier = updateInput,
+            navigationVisible = !updatesOpen, swipeEnabled = !modalOpen,
+        ) { windowWidth ->
+            val compact = windowWidth < MjDefaults.compactWidth
+            val twoColumns = windowWidth >= MjDefaults.expandedWidth && LocalDensity.current.fontScale < 1.6f
+            val paneWidth = if (active == "components" && twoColumns && !updatesOpen) {
+                MjDefaults.expandedWidth
+            } else MjDefaults.screenWidth
+            MjBoundedPane(maxWidth = paneWidth) {
+                screenState.SaveableStateProvider(if (updatesOpen) "updates" else active) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(horizontal = if (compact) 20.dp else 32.dp)
+                            .padding(top = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        if (!compact && !updatesOpen) {
-                            NavigationRail(
-                                Modifier.testTag("tablet-navigation"),
-                                containerColor = MaterialTheme.colorScheme.background,
-                                windowInsets = WindowInsets(0),
-                            ) {
-                                destinations.forEach { page ->
-                                    NavigationRailItem(
-                                        selected = page.id == active,
-                                        onClick = { active = page.id },
-                                        icon = { Icon(page.icon, page.label) },
-                                    )
-                                }
-                            }
+                        MjWordmark(" Base")
+                        if (updatesOpen) {
+                            TextButton({ updatesOpen = false }) { Text(stringResource(R.string.back_to_settings)) }
                         }
-                        MjBoundedPane(
-                            Modifier.weight(1f),
-                            maxWidth = if (active == "components" && twoColumns) {
-                                MjDefaults.expandedWidth
-                            } else MjDefaults.screenWidth,
-                        ) {
-                            screenState.SaveableStateProvider(active) {
-                                Column(
-                                    Modifier.fillMaxWidth().then(motion.contentModifier)
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = if (compact) 20.dp else 32.dp)
-                                        .padding(top = 16.dp, bottom = 24.dp),
-                                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                                ) {
-                                    MjWordmark(" Base")
-                                    if (updatesOpen) {
-                                        TextButton({ updatesOpen = false }) { Text(stringResource(R.string.back_to_settings)) }
-                                    }
-                                    Text(
-                                        if (updatesOpen) stringResource(dev.mjbase.ui.R.string.mj_updates)
-                                        else destinations.first { it.id == active }.label,
-                                        Modifier.semantics { heading() },
-                                        style = MaterialTheme.typography.headlineLarge,
-                                    )
-                                    if (updatesOpen) MjUpdatesScreen(updates)
-                                    else when (active) {
-                                        "components" -> ComponentsScreen(twoColumns, { modalOpen = true }, { keyboard?.hide() })
-                                        "layout" -> LayoutScreen()
-                                        else -> AppearanceScreen(mode, onModeChanged, onReplay, updates) { updatesOpen = true }
-                                    }
-                                }
-                            }
+                        Text(
+                            if (updatesOpen) stringResource(dev.mjbase.ui.R.string.mj_updates)
+                            else destinations.first { it.id == active }.label,
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                        if (updatesOpen) MjUpdatesScreen(updates)
+                        else when (active) {
+                            "components" -> ComponentsScreen(twoColumns, { modalOpen = true }, { keyboard?.hide() })
+                            "layout" -> LayoutScreen()
+                            else -> AppearanceScreen(mode, onModeChanged, onReplay, updates) { updatesOpen = true }
                         }
                     }
                 }
@@ -252,6 +211,37 @@ private fun LayoutScreen() {
                 Text(stringResource(if (selected) R.string.card_selected else R.string.select_card))
             }
         }
+    }
+    LoadingExample()
+}
+
+@Composable
+private fun LoadingExample() {
+    var loading by rememberSaveable { mutableStateOf(true) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        MjSectionTitle(stringResource(R.string.content_loading))
+        MjLoadingLayout(
+            loading = loading,
+            placeholder = {
+                MjSkeleton(stringResource(R.string.loading_documents)) {
+                    MjSkeletonBlock(Modifier.fillMaxWidth(.78f).height(20.dp))
+                    MjSkeletonBlock(Modifier.fillMaxWidth(.55f).height(16.dp))
+                }
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.documents_ready), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.documents_ready_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        MjAction(
+            stringResource(if (loading) R.string.show_content else R.string.replay_loading),
+            onClick = { loading = !loading },
+            secondary = true,
+        )
     }
 }
 

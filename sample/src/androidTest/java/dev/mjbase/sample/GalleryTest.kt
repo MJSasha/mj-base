@@ -1,5 +1,7 @@
 package dev.mjbase.sample
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Rule
@@ -38,6 +40,19 @@ class GalleryTest {
         ui.onRoot().performTouchInput { swipeLeft(startX = width * .8f, endX = width * .2f) }
         ui.onNodeWithContentDescription(text(R.string.layout)).assertIsSelected()
         ui.onNodeWithText(text(R.string.task_pane)).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingExampleAnnouncesProgressAndReplacesItWithContent() {
+        ui.onNodeWithContentDescription(text(R.string.layout)).performClick()
+        val progress = ui.onNodeWithContentDescription(text(R.string.loading_documents))
+        progress.assert(SemanticsMatcher.expectValue(
+            SemanticsProperties.ProgressBarRangeInfo,
+            ProgressBarRangeInfo.Indeterminate,
+        ))
+        ui.onNodeWithText(text(R.string.show_content)).performScrollTo().performClick()
+        progress.assertDoesNotExist()
+        ui.onNodeWithText(text(R.string.documents_ready)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
