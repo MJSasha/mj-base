@@ -38,8 +38,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36
       - uses: gradle/actions/setup-gradle@v4
-      - run: sdkmanager "platforms;android-36"
       - name: Match package version and tag
         run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^mjUiVersion=//p' gradle.properties)"
       - run: ./gradlew :mj-foundation:publishReleasePublicationToGithubPackagesRepository :mj-ui:publishReleasePublicationToGithubPackagesRepository
